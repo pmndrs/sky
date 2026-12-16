@@ -371,6 +371,47 @@ describe('SkyAtmosphereBaker.compileAsync (issue #49)', () => {
     expect(r._finishPreCompile).toBe(finishPreCompile)
   })
 
+  it('makes the app’s own compileAsync wait for the sky’s on three r187, with the state it was called with (issue #66)', async () => {
+    const r = compilingRenderer()
+    const appMrt = { mrt: 'app' }
+    r.mrt = appMrt
+    r.target = null
+    r._finishPreCompile = function () {}
+    let inFlight = 0
+    let most = 0
+    const own = vi.fn(async (object: any) => {
+      r.compiled.push({ object, target: r.target, mrt: r.mrt })
+      inFlight++
+      most = Math.max(most, inFlight)
+      await new Promise((done) => setTimeout(done, 1))
+      inFlight--
+    })
+    r.compileAsync = own
+    const baker = new SkyAtmosphereBaker(r, { enableAerialPerspective: false })
+    const appScene = { app: true }
+    // The pattern the docs show: the app's compile next to the sky's.
+    await Promise.all([baker.compileAsync(), r.compileAsync(appScene, {})])
+    expect(own).toHaveBeenCalledTimes(5)
+    expect(most).toBe(1)
+    const app = r.compiled.find((c: any) => c.object === appScene)
+    expect(app).toEqual({ object: appScene, target: null, mrt: appMrt })
+    expect(r.target).toBeNull()
+    expect(r.mrt).toBe(appMrt)
+
+    // With nothing queued, a call starts at once, as three's own would.
+    const before = own.mock.calls.length
+    const later = r.compileAsync(appScene, {})
+    expect(own).toHaveBeenCalledTimes(before + 1)
+    await later
+  })
+
+  it('leaves compileAsync alone on a renderer that keeps no compile state between awaits (three r186)', () => {
+    const r = compilingRenderer()
+    const own = r.compileAsync
+    new SkyAtmosphereBaker(r, { enableAerialPerspective: false })
+    expect(r.compileAsync).toBe(own)
+  })
+
   it('compiles the aerial-perspective compute pass too', async () => {
     const r = compilingRenderer()
     r.compileComputeAsync = vi.fn(async () => {})

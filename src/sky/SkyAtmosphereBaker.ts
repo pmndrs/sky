@@ -25,7 +25,7 @@ import { uniform } from 'three/tsl'
 import { SKY_RENDER_ORDER, SkyAtmosphereMesh } from './SkyAtmosphereMesh'
 import { SkyCelestialDisc } from './SkyCelestialDisc'
 import { SkyPmrem } from './pmrem/SkyPmrem'
-import { compileIntoTarget } from './compileAsync'
+import { compileIntoTarget, serializeCompiles } from './compileAsync'
 import { beginSkyDraw, createSkyDrawState, endSkyDraw } from './drawState'
 
 import { applyGradeEvaluation, disposeGradeUniforms, uploadGrade } from './GradeUniforms'
@@ -311,7 +311,10 @@ export class SkyAtmosphereBaker {
 
     // Compile every shader the first bake needs in the background, now: if
     // the caller never awaits compileAsync(), update() waits for this rather
-    // than compiling them synchronously. Only with a renderer that can.
+    // than compiling them synchronously. Only with a renderer that can. On
+    // three r187 the app's own `renderer.compileAsync` calls on this renderer
+    // then wait for ours instead of overlapping them (issue #66).
+    serializeCompiles(renderer)
     if (typeof renderer.compileAsync === 'function') this.compileAsync()
   }
 

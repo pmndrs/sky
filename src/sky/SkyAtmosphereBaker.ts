@@ -786,19 +786,19 @@ export class SkyAtmosphereBaker {
     // Every compile below reads the renderer state synchronously, which only
     // holds once the backend exists (otherwise three awaits `init()` first).
     if (typeof renderer.init === 'function') await renderer.init()
+    // The render compiles queue themselves and run one at a time: three r187
+    // breaks when two `compileAsync` calls overlap on one renderer (issue #66).
+    // Each sets up its own target, and runs with no MRT, when its turn comes.
     const pending: Promise<void>[] = [
       this.transmittanceLUT.compileAsync(),
       this.multiScatterLUT.compileAsync(),
       this.skyViewLUT.compileAsync(),
-    ]
-    beginSkyDraw(renderer, _drawState)
-    try {
       // One pipeline serves all six faces; the bake-only uniforms don't
       // change the shader.
-      pending.push(compileIntoTarget(renderer, this.skyScene, this.cubeCamera.children[0], this.cubeRenderTarget))
-    } finally {
-      endSkyDraw(renderer, _drawState)
-    }
+      compileIntoTarget(renderer, this.skyScene, this.cubeCamera.children[0], this.cubeRenderTarget),
+    ]
+    // Compute compiles keep no state on the renderer between awaits, so they
+    // run alongside.
     if (this.aerialPerspectiveLUT) pending.push(this.aerialPerspectiveLUT.compileAsync())
     // SkyPmrem's compute pipelines, started at construction.
     pending.push(this.pmrem.ready)

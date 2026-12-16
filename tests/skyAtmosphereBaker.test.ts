@@ -308,6 +308,69 @@ describe('SkyAtmosphereBaker.compileAsync (issue #49)', () => {
     expect(r.stencil).toBe(false)
   })
 
+  it('never has two render compiles in flight on one renderer, even from two skies (issue #66)', async () => {
+    const r = compilingRenderer()
+    let inFlight = 0
+    let most = 0
+    r.compileAsync = vi.fn(async (object: any) => {
+      // Each compile sees its own target when it starts, not the last one queued.
+      r.compiled.push({ object, target: r.target, mrt: r.mrt })
+      inFlight++
+      most = Math.max(most, inFlight)
+      await new Promise((done) => setTimeout(done, 1))
+      inFlight--
+    })
+    const a = new SkyAtmosphereBaker(r, { enableAerialPerspective: false })
+    const b = new SkyAtmosphereBaker(r, { enableAerialPerspective: false })
+    await Promise.all([a.compileAsync(), b.compileAsync()])
+    expect(r.compileAsync).toHaveBeenCalledTimes(8)
+    expect(most).toBe(1)
+    const targets = r.compiled.map((c: any) => c.target)
+    for (const baker of [a, b]) {
+      for (const target of [
+        baker.transmittanceLUT.renderTarget,
+        baker.multiScatterLUT.renderTarget,
+        baker.skyViewLUT.renderTarget,
+        baker.cubeRenderTarget,
+      ]) {
+        expect(targets.filter((t: any) => t === target)).toHaveLength(1)
+      }
+    }
+    for (const c of r.compiled) expect(c.mrt).toBeNull()
+  })
+
+  it('keeps the caller’s target and MRT while three r187 restores its call-time state between ticks (issue #66)', async () => {
+    const r = compilingRenderer()
+    const callerMrt = { mrt: true }
+    const callerTarget = { caller: true }
+    r.mrt = callerMrt
+    r.target = callerTarget
+    // three r187: after each object, `_finishPreCompile` puts back the target
+    // and MRT that were current when compileAsync was called, a tick later.
+    const finishPreCompile = vi.fn(function (this: any, state: any) {
+      this.setRenderTarget(state.target)
+      this.setMRT(state.mrt)
+    })
+    r._finishPreCompile = finishPreCompile
+    const seenBetweenTicks: any[] = []
+    r.compileAsync = vi.fn(async () => {
+      const state = { target: r.target, mrt: r.mrt }
+      await Promise.resolve()
+      r._finishPreCompile(state)
+      // What an app frame drawn now would render into.
+      seenBetweenTicks.push({ target: r.target, mrt: r.mrt })
+      await new Promise((done) => setTimeout(done, 1))
+    })
+    const baker = new SkyAtmosphereBaker(r, { enableAerialPerspective: false })
+    await baker.compileAsync()
+    expect(finishPreCompile).toHaveBeenCalledTimes(4)
+    expect(seenBetweenTicks).toEqual(Array(4).fill({ target: callerTarget, mrt: callerMrt }))
+    expect(r.target).toBe(callerTarget)
+    expect(r.mrt).toBe(callerMrt)
+    // The renderer's own method is back once the warm-up is done.
+    expect(r._finishPreCompile).toBe(finishPreCompile)
+  })
+
   it('compiles the aerial-perspective compute pass too', async () => {
     const r = compilingRenderer()
     r.compileComputeAsync = vi.fn(async () => {})

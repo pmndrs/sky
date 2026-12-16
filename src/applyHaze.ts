@@ -31,13 +31,8 @@ interface ApplyHazeOptions {
  *   const scenePass = pass(scene, camera);
  *   post.outputNode = applyHaze(scenePass.getTextureNode(), { scenePass, sky });
  *
- * R3F (useRenderPipeline):
- *   useRenderPipeline(({ renderPipeline, passes }) => {
- *     renderPipeline.outputNode = applyHaze(
- *       passes.scenePass.getTextureNode(),
- *       { scenePass: passes.scenePass, sky }
- *     );
- *   });
+ * R3F: the same pipeline, rendered through `setRenderOverride(store, () =>
+ * post.render())`; `<AutoHaze>` (`@pmndrs/sky/react/auto-haze`) does this.
  *
  * Uniform ownership: this function lazily attaches `hazeStrength`,
  * `hazePolicy`, altitude-blend, and `cameraFar` uniforms onto the supplied

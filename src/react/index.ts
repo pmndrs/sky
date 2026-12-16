@@ -2,11 +2,11 @@
 //
 // Peer-deps:
 //   `react` ≥ 18
-//   `@react-three/fiber` ≥ 10.0.0-alpha.4 (earlier 10.x canaries import a
-//   WebGL-only class from `three/webgpu` and fail to load)
+//   `@react-three/fiber` ≥ 10.0.0-beta.1 (its root entry is the WebGPU one;
+//   the `/webgpu` entry earlier 10.x builds had is gone, issue #66)
 //
 // Haze lives in the separate `@pmndrs/sky/react/auto-haze` entry (`<AutoHaze />`),
-// which uses `useRenderPipeline` from `@react-three/fiber/webgpu`. Both peers
+// which drives its own `RenderPipeline` through R3F's `setRenderOverride`. Both peers
 // are declared optional in package.json so the vanilla entry (`@pmndrs/sky`)
 // stays importable without React or r3f installed.
 export { Sky } from './Sky'

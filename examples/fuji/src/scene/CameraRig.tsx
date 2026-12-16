@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { useFrame, useThree } from '@react-three/fiber/webgpu'
+import { useFrame, useThree } from '@react-three/fiber'
 import { Vector3, PerspectiveCamera } from 'three/webgpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { Settings, PrintLayout } from '../settings'

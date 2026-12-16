@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import * as fiber from '@react-three/fiber/webgpu'
+import * as fiber from '@react-three/fiber'
 import { setRenderOverride, useStore } from '@react-three/fiber'
 import { Sky, useSky } from '@pmndrs/sky/react'
 import type { SkySun } from '@pmndrs/sky'
@@ -160,7 +160,7 @@ function PrintPipeline({ settings, sun }: { settings: Settings; sun: SkySun }) {
 
   useLayoutEffect(() => {
     if (!sky) return
-    // Canary 5140ac8 exposes setRenderOverride instead of useRenderPipeline.
+    // R3F 10.0.0-beta.1 exposes setRenderOverride instead of useRenderPipeline.
     // Register with its scheduler so throttling, errors and teardown stay native.
     const renderPipeline = new RenderPipeline(renderer)
     // Resolve silhouette coverage after depth haze: MSAA color + resolved depth

@@ -1,16 +1,10 @@
 import type { ReactNode } from 'react'
 import { Suspense, useEffect, useRef, useState } from 'react'
-// The WebGPU entry, not the root one. This package is WebGPU-only, and R3F's
-// root entry is a separate ~670 KB bundle that imports three's WebGL build for
-// `WebGLRenderer` / `WebGLCubeRenderTarget`. Importing it here dragged the whole
-// WebGL path into WebGPU-only consumers, and outright broke them when this
-// package was consumed from a linked checkout: the root entry resolved against a
-// `three` that maps to `three.webgpu.js`, which has no `WebGLCubeRenderTarget`.
-//
-// Safe for consumers on either entry: both share one context object via
-// `globalThis[Symbol.for('@react-three/fiber.context')]`, so `useThree()` here
-// still sees a Canvas created from the root entry.
-import { useFrame, useThree } from '@react-three/fiber/webgpu'
+// From R3F 10.0.0-beta.1 the root entry is the WebGPU one (it imports only
+// `three/webgpu` and `three/tsl`) and the `/webgpu` entry is gone (issue #66).
+// The WebGL build lives at `@react-three/fiber/legacy`; its Canvas shares the
+// context object via `globalThis[Symbol.for('@react-three/fiber.context')]`.
+import { useFrame, useThree } from '@react-three/fiber'
 
 import { Sky as VanillaSky } from '../Sky'
 import type { SkyPmremOptions } from '../sky/pmrem/SkyPmrem'
@@ -123,12 +117,12 @@ function sameConfig(a: SkyConfig, b: SkyConfig) {
  *   `apDistanceScale`, `multiScatteringFactor`
  *
  * Aerial-perspective haze post-process: render an `<AutoHaze />` child
- * (imported from `@pmndrs/sky/react/auto-haze`). It calls `useRenderPipeline`
- * and assigns the haze composite to `renderPipeline.outputNode`. The
- * separate sub-export keeps `useRenderPipeline` out of this module's
- * import graph, so apps that don't use haze never pull it in. For custom pipelines, skip
- * `<AutoHaze />` and call `sky.applyHaze` from your own
- * `useRenderPipeline` callback (use `useSky()` to grab the instance).
+ * (imported from `@pmndrs/sky/react/auto-haze`). It builds a `RenderPipeline`
+ * with the haze composite as its `outputNode` and renders it through R3F's
+ * `setRenderOverride`. The separate sub-export keeps the pipeline out of this
+ * module's import graph, so apps that don't use haze never pull it in. For
+ * custom pipelines, skip `<AutoHaze />` and call `sky.applyHaze` from your own
+ * pipeline (use `useSky()` to grab the instance).
  */
 export function Sky(props: SkyProps) {
   const {
@@ -153,7 +147,7 @@ export function Sky(props: SkyProps) {
     children,
   } = props
 
-  const renderer = useThree((s) => s.gl)
+  const renderer = useThree((s) => s.renderer)
   const scene = useThree((s) => s.scene)
   // By value: an inline `pmrem={{ ... }}` must not rebuild every render.
   const pmrem = useStableValue(props.pmrem)

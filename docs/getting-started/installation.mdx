@@ -14,18 +14,18 @@ pnpm add @pmndrs/sky
 
 ## Peer dependencies
 
-| Package              | Version      | Required?                          |
-| -------------------- | ------------ | ---------------------------------- |
-| `three`              | `>=0.186.0`  | always                             |
-| `react`              | `>=18`       | only if you use the React bindings |
-| `react-dom`          | `>=18`       | only if you use the React bindings |
-| `@react-three/fiber` | `>=10.0.0-0` | only if you use the React bindings |
+| Package              | Version           | Required?                          |
+| -------------------- | ----------------- | ---------------------------------- |
+| `three`              | `>=0.186.0`       | always                             |
+| `react`              | `>=18`            | only if you use the React bindings |
+| `react-dom`          | `>=18`            | only if you use the React bindings |
+| `@react-three/fiber` | `>=10.0.0-beta.1` | only if you use the React bindings |
 
 The React peers are marked optional in `package.json` — a vanilla-only
 install doesn't need `react`, `react-dom`, or `@react-three/fiber` at all.
-The React bindings need `@react-three/fiber >= 10.0.0-alpha.4` in practice:
-earlier 10.x canaries import a WebGL-only class from `three/webgpu` and fail
-to load. See the [React reference](../api/react).
+The React bindings need `@react-three/fiber >= 10.0.0-beta.1`, whose root
+entry is the WebGPU one (earlier 10.x builds had a separate `/webgpu` entry;
+sky 0.6 imports that one). See the [React reference](../api/react).
 
 `three@>=0.186.0` is a hard floor: CI tests r186 only, and the sky relies on
 r186 APIs such as `renderer.compileComputeAsync`. 0.4 supported r185; see

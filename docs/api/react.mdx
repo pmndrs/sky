@@ -16,15 +16,14 @@ This page documents the surface as implemented in `src/react/`.
 ## Install
 
 ```bash
-npm install @pmndrs/sky three @react-three/fiber@^10.0.0-alpha.4 react react-dom
+npm install @pmndrs/sky three @react-three/fiber@^10.0.0-beta.1 react react-dom
 ```
 
-| Package              | Version            | Why                                                                                                                                        |
-| -------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `three`              | `>=0.186.0`        | WebGPU renderer (`three/webgpu`); see [Installation](../getting-started/installation).                                                     |
-| `react`, `react-dom` | `>=18`             | Peer dependencies of the React entry.                                                                                                      |
-| `@react-three/fiber` | `>=10.0.0-alpha.4` | `package.json` accepts any `10.x` pre-release, but canaries before alpha.4 import a WebGL-only class from `three/webgpu` and fail to load. |
-| `useRenderPipeline`  | in your R3F build  | Only for `<AutoHaze>` (present in alpha.4). A build without the hook can still use `<Sky>`.                                                |
+| Package              | Version           | Why                                                                                                                                  |
+| -------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `three`              | `>=0.186.0`       | WebGPU renderer (`three/webgpu`); see [Installation](../getting-started/installation).                                               |
+| `react`, `react-dom` | `>=18`            | Peer dependencies of the React entry.                                                                                                |
+| `@react-three/fiber` | `>=10.0.0-beta.1` | Its root entry is the WebGPU one. Earlier 10.x builds had a separate `/webgpu` entry, which beta.1 removed; sky 0.6 still uses that. |
 
 The React peers are optional in `package.json`, so the vanilla entry works
 without them. The `<Canvas>` must run a `WebGPURenderer`; `<Sky>` does not run
@@ -261,14 +260,16 @@ import { AutoHaze } from '@pmndrs/sky/react/auto-haze'
 </Sky>
 ```
 
-`<AutoHaze>` renders nothing. It calls R3F's `useRenderPipeline` and sets
-`renderPipeline.outputNode` to `sky.applyHaze(scenePass.getTextureNode(), { ...props, scenePass })`,
-dithered by default (`dither`).
+`<AutoHaze>` renders nothing. It builds a `RenderPipeline` over
+`pass(scene, camera)`, sets its `outputNode` to
+`sky.applyHaze(scenePass.getTextureNode(), { ...props, scenePass })`, dithered
+by default (`dither`), and has R3F render that pipeline instead of the scene
+(`setRenderOverride`).
 It must be a child of `<Sky>` with `enableAerialPerspective` left on, or
 `applyHaze` throws. With `mode="fog"` it calls `sky.applyFog` instead, which
 needs no aerial-perspective LUT, and `<Sky>` then skips
 `updateAerialPerspective()`. It lives in its own entry so bundles without it
-never import `useRenderPipeline`.
+never import the pipeline.
 
 Props are the `applyHaze` options (`scenePass` is supplied for you):
 
@@ -288,31 +289,42 @@ Props are the `applyHaze` options (`scenePass` is supplied for you):
 | `dither`                 | `true`                        | Dithers the 8-bit output with [`ditherOutput`](../guides/sky-grades#banding-dither-the-output), removing contour bands in dusk, night and stylized gradients. Turns the pipeline's own output transform off while on. `false` for three's plain output. |
 | `mode`                   | `'haze'`                      | `'fog'`: [height fog](../guides/haze#height-fog:-the-budget-tier) (`applyFog`); the other props are then `applyFog` options (`density`, `heightFalloff`, `baseHeight`, `maxOpacity`, `nightBlur`, …).                                                   |
 
-The pipeline callback runs once, with the props from the first render:
-changing an `<AutoHaze>` prop later has no effect. For live control, use the
+The pipeline is built on mount (and again if the renderer, scene or camera
+changes), with the props of that render: changing an `<AutoHaze>` prop later
+has no effect. For live control, use the
 haze props on `<Sky>`, which write the uniforms `applyHaze` reads. Set
 strength, policy and the altitude window in one place: an explicit
 `strength`, `policy` or `altitudeBlend` on `<AutoHaze>` overrides the `<Sky>`
 prop when haze is wired, and the `<Sky>` prop only applies again once it
 changes.
 
-`<AutoHaze>` owns `renderPipeline.outputNode`, so don't combine it with
-another `useRenderPipeline` call. To compose haze with your own passes, skip
+`<AutoHaze>` owns the root's render, so don't combine it with another render
+override or pipeline. To compose haze with your own passes, skip
 `<AutoHaze>` and call `applyHaze` yourself:
 
 ```jsx
+import { useLayoutEffect } from 'react'
+import { setRenderOverride, useStore, useThree } from '@react-three/fiber'
+import { pass } from 'three/tsl'
+import { RenderPipeline } from 'three/webgpu'
 import { useSky } from '@pmndrs/sky/react'
-import { useRenderPipeline } from '@react-three/fiber/webgpu'
 
 function CustomPipeline() {
   const sky = useSky()
-  useRenderPipeline(({ renderPipeline, passes }) => {
+  const store = useStore()
+  const { renderer, scene, camera } = useThree()
+  useLayoutEffect(() => {
     if (!sky) return
-    renderPipeline.outputNode = sky.applyHaze(passes.scenePass.getTextureNode(), {
-      scenePass: passes.scenePass,
-      policy: 'auto',
-    })
-  })
+    const pipeline = new RenderPipeline(renderer)
+    const scenePass = pass(scene, camera)
+    pipeline.outputNode = sky.applyHaze(scenePass.getTextureNode(), { scenePass, policy: 'auto' })
+    setRenderOverride(store, () => pipeline.render())
+    return () => {
+      setRenderOverride(store, null)
+      scenePass.dispose()
+      pipeline.dispose()
+    }
+  }, [sky, store, renderer, scene, camera])
   return null
 }
 ```

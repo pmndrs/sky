@@ -38,10 +38,9 @@ npm install @pmndrs/sky
 pnpm add @pmndrs/sky
 ```
 
-Peer-deps: `three` (≥0.186.0 — CI tests 0.186.x; the library also runs on
-r187-dev), and optionally `react` + `@react-three/fiber`
-(≥10.0.0-alpha.4 — earlier 10.x canaries import a WebGL-only class from
-`three/webgpu` and fail to load) if you use the React bindings. Requires the WebGPU
+Peer-deps: `three` (≥0.186.0 — CI tests 0.186.x; the examples run on
+0.187), and optionally `react` + `@react-three/fiber` (≥10.0.0-beta.1, whose
+root entry is the WebGPU one) if you use the React bindings. Requires the WebGPU
 renderer — see [Installation](https://sky.docs.pmnd.rs/getting-started/installation)
 for details.
 
@@ -126,8 +125,8 @@ function Scene() {
 }
 ```
 
-`<AutoHaze>` lives in its own sub-export so the `useRenderPipeline` hook it
-depends on is only pulled into bundles that actually need it.
+`<AutoHaze>` lives in its own sub-export so its render pipeline is only
+pulled into bundles that actually need it.
 
 `<Sky>` props mirror the facade: construction options (`preset`, `quality`,
 …) rebuild the instance, the rest (`timeOfDay`, `exposure`, `sunColor`,
@@ -138,18 +137,28 @@ To compose with your own pipeline, skip `<AutoHaze />` and grab the instance
 via `useSky()`:
 
 ```jsx
+import { useLayoutEffect } from 'react'
+import { setRenderOverride, useStore, useThree } from '@react-three/fiber'
+import { pass } from 'three/tsl'
+import { RenderPipeline } from 'three/webgpu'
 import { useSky } from '@pmndrs/sky/react'
-import { useRenderPipeline } from '@react-three/fiber/webgpu'
 
 function CustomPipeline() {
   const sky = useSky()
-  useRenderPipeline(({ renderPipeline, passes }) => {
+  const store = useStore()
+  const { renderer, scene, camera } = useThree()
+  useLayoutEffect(() => {
     if (!sky) return
-    renderPipeline.outputNode = sky.applyHaze(passes.scenePass.getTextureNode(), {
-      scenePass: passes.scenePass,
-      policy: 'auto',
-    })
-  })
+    const pipeline = new RenderPipeline(renderer)
+    const scenePass = pass(scene, camera)
+    pipeline.outputNode = sky.applyHaze(scenePass.getTextureNode(), { scenePass, policy: 'auto' })
+    setRenderOverride(store, () => pipeline.render())
+    return () => {
+      setRenderOverride(store, null)
+      scenePass.dispose()
+      pipeline.dispose()
+    }
+  }, [sky, store, renderer, scene, camera])
   return null
 }
 ```

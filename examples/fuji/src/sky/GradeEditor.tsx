@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useFrame, useThree } from '@react-three/fiber/webgpu'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useSky } from '@pmndrs/sky/react'
 import { createSkyEditor, type SkyEditor } from '@pmndrs/sky/editor'
 import type { Sky, SkySettings } from '@pmndrs/sky'

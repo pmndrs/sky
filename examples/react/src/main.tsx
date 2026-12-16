@@ -1,26 +1,31 @@
 import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Canvas } from '@react-three/fiber/webgpu'
+import { Canvas } from '@react-three/fiber'
 
 import { Sky } from '@pmndrs/sky/react'
+import { AutoHaze } from '@pmndrs/sky/react/auto-haze'
 
 /**
  * Minimal R3F + WebGPU demo of `<Sky>` from `@pmndrs/sky/react`.
  *
- * `Canvas` comes from `@react-three/fiber/webgpu` (the entry `<Sky>` itself
- * uses), which creates and initialises a `WebGPURenderer` on its own. `<Sky>`
- * attaches to that renderer + scene and drives itself per frame; a lit sphere
- * sits in front so the sky's IBL contribution is visible.
+ * `Canvas` comes from `@react-three/fiber` (from 10.0.0-beta.1 its root entry
+ * is the WebGPU one), which creates and initialises a `WebGPURenderer` on its
+ * own. `<Sky>` attaches to that renderer + scene and drives itself per frame;
+ * a lit sphere sits in front so the sky's IBL contribution is visible.
  *
- * `<AutoHaze>` is omitted to keep this minimal — see the haze guide.
+ * Add `?haze` to the URL to render through `<AutoHaze>` as well.
  */
+const withHaze = new URLSearchParams(location.search).has('haze')
+
 function App() {
   const [hour, setHour] = useState(15)
 
   return (
     <>
       <Canvas camera={{ position: [0, 1.5, 6], fov: 55 }}>
-        <Sky preset="earth" timeOfDay={hour} latitude={37.7} />
+        <Sky preset="earth" timeOfDay={hour} latitude={37.7}>
+          {withHaze && <AutoHaze />}
+        </Sky>
         <mesh position={[0, 1, 0]}>
           <sphereGeometry args={[1, 64, 32]} />
           <meshStandardMaterial metalness={0.1} roughness={0.4} />

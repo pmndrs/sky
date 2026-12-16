@@ -10,11 +10,13 @@ export default defineConfig({
   server: { port: 5174, open: false },
   resolve: {
     alias: [
+      { find: '@pmndrs/sky/react/auto-haze', replacement: resolve(repoSrc, 'react/AutoHaze.tsx') },
       { find: '@pmndrs/sky/react', replacement: resolve(repoSrc, 'react/index.ts') },
       { find: '@pmndrs/sky', replacement: resolve(repoSrc, 'index.ts') },
       { find: /^@sky\//, replacement: `${repoSrc}/` },
     ],
-    dedupe: ['react', 'react-dom', 'three'],
+    // The repo source imports these from the root node_modules; one copy each.
+    dedupe: ['react', 'react-dom', 'three', '@react-three/fiber'],
   },
   build: { target: 'esnext' },
 })

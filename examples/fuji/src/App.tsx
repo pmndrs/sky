@@ -1,5 +1,5 @@
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useFrame, useThree } from '@react-three/fiber/webgpu'
+import { useFrame, useThree } from '@react-three/fiber'
 import { WebGPUCanvas } from './WebGPUCanvas'
 import { Leva, useControls, folder, button } from 'leva'
 import { Atmosphere } from './sky/Atmosphere'

@@ -42,16 +42,11 @@ export const SkyContext = createContext<SkyContextValue | null>(null)
  * Returns the active `Sky` instance, or `null` if no `<Sky>` is mounted.
  *
  * Use this to reach the underlying instance from a child component — for
- * example to call `applyHaze` from a `useRenderPipeline` callback:
+ * example to call `applyHaze` from your own render pipeline:
  *
  *   const sky = useSky();
- *   useRenderPipeline(({ renderPipeline, passes }) => {
- *     if (!sky) return;
- *     renderPipeline.outputNode = sky.applyHaze(
- *       passes.scenePass.getTextureNode(),
- *       { scenePass: passes.scenePass }
- *     );
- *   });
+ *   // ... with `renderPipeline` and `scenePass = pass(scene, camera)`:
+ *   renderPipeline.outputNode = sky.applyHaze(scenePass.getTextureNode(), { scenePass });
  */
 export function useSky() {
   return useContext(SkyContext)

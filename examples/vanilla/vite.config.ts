@@ -54,6 +54,9 @@ export default defineConfig({
       { find: /^@sky\//, replacement: `${repoSrc}/` },
       ...threeAliases,
     ],
+    // The repo source would otherwise import the root's dev copy of three, a
+    // second three next to this example's own.
+    dedupe: ['three'],
   },
   build: {
     target: 'esnext',

@@ -1,5 +1,5 @@
 import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { createPointerEvents, createRoot } from '@react-three/fiber/webgpu'
+import { createPointerEvents, createRoot } from '@react-three/fiber'
 
 class SceneErrors extends Component<{ children: ReactNode; report: (error: unknown) => void }, { failed: boolean }> {
   state = { failed: false }

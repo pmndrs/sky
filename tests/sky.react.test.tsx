@@ -78,8 +78,8 @@ vi.mock('../src/Sky', () => ({ Sky: FakeSky }))
 
 const fakeRenderer = {}
 const fakeScene = { isScene: true }
-vi.mock('@react-three/fiber/webgpu', () => ({
-  useThree: (selector: (s: any) => any) => selector({ gl: fakeRenderer, scene: fakeScene }),
+vi.mock('@react-three/fiber', () => ({
+  useThree: (selector: (s: any) => any) => selector({ renderer: fakeRenderer, scene: fakeScene }),
   useFrame: (cb: (state: any) => void) => {
     frame = cb
   },
